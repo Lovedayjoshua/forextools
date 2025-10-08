@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Forex_Tool Real — Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .checkbox { width: 18px; height: 18px; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body class="bg-gray-900 text-gray-200">
+
+<div class="flex min-h-screen">
+  <!-- Sidebar -->
+  <aside class="w-72 bg-gray-800 p-6 flex flex-col justify-between">
+    <div>
+      <h1 class="text-2xl font-extrabold text-yellow-400 mb-6 text-center">Forex_Tool Real</h1>
+
+      <nav class="space-y-2">
+        <button onclick="showSection('welcome')" class="w-full text-left px-4 py-2 rounded bg-gray-700 hover:bg-yellow-500 hover:text-black">Home</button>
+        <button onclick="showSection('pip')" class="w-full text-left px-4 py-2 rounded bg-gray-700 hover:bg-yellow-500 hover:text-black">Pips Calculator</button>
+        <button onclick="showSection('risk')" class="w-full text-left px-4 py-2 rounded bg-gray-700 hover:bg-yellow-500 hover:text-black">Risk Manager</button>
+        <button onclick="showSection('target')" class="w-full text-left px-4 py-2 rounded bg-gray-700 hover:bg-yellow-500 hover:text-black">Target Creator</button>
+        <button onclick="showSection('journal')" class="w-full text-left px-4 py-2 rounded bg-gray-700 hover:bg-yellow-500 hover:text-black">Forex Journal</button>
+        <button onclick="showSection('news')" class="w-full text-left px-4 py-2 rounded bg-gray-700 hover:bg-yellow-500 hover:text-black">Live News</button>
+        <button onclick="showSection('links')" class="w-full text-left px-4 py-2 rounded bg-gray-700 hover:bg-yellow-500 hover:text-black">Broker & Prop Links</button>
+      </nav>
+    </div>
+
+    <div class="pt-4">
+      <div class="text-sm text-gray-300 mb-4">Built by Joshua Loveday</div>
+      <button onclick="logoutUser()" class="w-full bg-red-600 hover:bg-red-700 py-2 rounded font-semibold">Logout</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 p-8 overflow-auto">
+    <header class="mb-6">
+      <h2 id="page-title" class="text-3xl font-bold text-yellow-400">Welcome</h2>
+    </header>
+
+    <!-- WELCOME -->
+    <section id="welcome">
+      <div class="bg-gray-800 p-6 rounded-lg">
+        <h3 class="text-2xl font-semibold mb-2">Welcome to Forex_Tool Real by Joshua Loveday</h3>
+        <p class="text-gray-300 mb-4">This dashboard contains tools to help you trade: pip calculations, risk management, a 30-day target creator, a persistent forex journal, and live news via your API proxy. Click any tool in the sidebar to open its space.</p>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-gray-700 p-4 rounded">
+            <h4 class="font-semibold">Quick Start</h4>
+            <ul class="list-disc pl-5 text-sm mt-2 text-gray-300">
+              <li>Open <strong>Pips Calculator</strong> to compute pip values.</li>
+              <li>Use <strong>Risk Manager</strong> to find the max loss and recommended lot size.</li>
+              <li>Generate a 30-day projection with <strong>Target Creator</strong>.</li>
+              <li>Save trade logs in <strong>Forex Journal</strong> — they persist locally.</li>
+            </ul>
+          </div>
+          <div class="bg-gray-700 p-4 rounded">
+            <h4 class="font-semibold">Notes</h4>
+            <p class="text-sm text-gray-300 mt-2">News requires your Node proxy to be running at <code>http://localhost:3000/news</code>. Journal entries and target tables are saved in your browser (localStorage).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIP Calculator -->
+    <section id="pip" class="hidden mt-6">
+      <div class="bg-gray-800 p-6 rounded-lg">
+        <h3 class="text-xl font-semibold mb-4">Pip & Profit Calculator</h3>
+
+        <div class="grid md:grid-cols-3 gap-3">
+          <input id="pip_pair" placeholder="Pair (EURUSD, XAUUSD, US30)" class="p-2 rounded bg-gray-700" />
+          <input id="pip_lot" placeholder="Lot size (e.g. 0.01)" type="number" step="0.01" class="p-2 rounded bg-gray-700" />
+          <input id="pip_move" placeholder="Pip movement (e.g. 30) OR leave empty to use entry/exit" type="number" class="p-2 rounded bg-gray-700" />
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-3 mt-3">
+          <input id="pip_entry" placeholder="Entry price (optional)" type="number" class="p-2 rounded bg-gray-700" />
+          <input id="pip_exit" placeholder="Exit price (optional)" type="number" class="p-2 rounded bg-gray-700" />
+        </div>
+
+        <div class="mt-3 flex gap-3">
+          <button onclick="doPipCalc()" class="bg-yellow-500 px-4 py-2 rounded font-semibold text-black">Calculate</button>
+          <button onclick="clearPip()" class="bg-gray-600 px-4 py-2 rounded">Clear</button>
+        </div>
+
+        <div id="pip_output" class="mt-4 text-yellow-300"></div>
+        <p class="mt-3 text-sm text-gray-400">Note: Standard pip value per 1 lot ≈ $10 for most Forex pairs; XAUUSD pip value approximated at $10 per 1 lot for one 0.01 pip (broker-specific).</p>
+      </div>
+    </section>
+
+    <!-- RISK MANAGER -->
+    <section id="risk" class="hidden mt-6">
+      <div class="bg-gray-800 p-6 rounded-lg">
+        <h3 class="text-xl font-semibold mb-4">Risk Manager</h3>
+
+        <div class="grid md:grid-cols-4 gap-3">
+          <input id="rm_balance" placeholder="Account balance $" type="number" class="p-2 rounded bg-gray-700" />
+          <input id="rm_riskpct" placeholder="Risk % per trade" type="number" class="p-2 rounded bg-gray-700" />
+          <input id="rm_stop" placeholder="Stop-loss (pips)" type="number" class="p-2 rounded bg-gray-700" />
+          <input id="rm_pair" placeholder="Pair (EURUSD, XAUUSD)" class="p-2 rounded bg-gray-700" />
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-3 mt-3">
+          <input id="rm_tp" placeholder="Take-profit (pips) - optional" type="number" class="p-2 rounded bg-gray-700" />
+          <div></div>
+        </div>
+
+        <div class="mt-3 flex gap-3">
+          <button onclick="doRiskCalc()" class="bg-yellow-500 px-4 py-2 rounded font-semibold text-black">Calculate</button>
+          <button onclick="clearRisk()" class="bg-gray-600 px-4 py-2 rounded">Clear</button>
+        </div>
+
+        <pre id="rm_output" class="mt-4 text-yellow-300"></pre>
+        <p class="mt-2 text-sm text-gray-400">Lot sizes are suggested — round to broker minimums and consider slippage.</p>
+      </div>
+    </section>
+
+    <!-- TARGET CREATOR -->
+    <section id="target" class="hidden mt-6">
+      <div class="bg-gray-800 p-6 rounded-lg">
+        <h3 class="text-xl font-semibold mb-4">Target Creator — 30-day projection</h3>
+
+        <div class="grid md:grid-cols-4 gap-3">
+          <input id="t_start" placeholder="Starting balance $" type="number" class="p-2 rounded bg-gray-700" />
+          <input id="t_profitpct" placeholder="Daily profit target % (e.g. 5)" type="number" class="p-2 rounded bg-gray-700" />
+          <input id="t_maxlosspct" placeholder="Daily max loss % (e.g. 3)" type="number" class="p-2 rounded bg-gray-700" />
+          <div class="flex items-center">
+            <button onclick="generateTargetTable(30)" class="bg-yellow-500 px-4 py-2 rounded font-semibold text-black mr-2">Generate 30 days</button>
+            <button onclick="clearTarget()" class="bg-gray-600 px-4 py-2 rounded">Clear</button>
+          </div>
+        </div>
+
+        <div class="mt-4 overflow-x-auto">
+          <table id="t_table" class="min-w-full bg-gray-800 text-yellow-300 rounded-lg">
+            <thead>
+              <tr class="bg-gray-700">
+                <th class="px-4 py-2">Day</th>
+                <th class="px-4 py-2">Balance ($)</th>
+                <th class="px-4 py-2">Profit Target (%)</th>
+                <th class="px-4 py-2">Daily Max ($)</th>
+                <th class="px-4 py-2">Expected Growth ($)</th>
+                <th class="px-4 py-2">TP Hit</th>
+                <th class="px-4 py-2">SL Hit</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="mt-3 text-sm text-gray-400">Tick TP/SL to record outcomes; table is saved automatically.</div>
+      </div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section id="journal" class="hidden mt-6">
+      <div class="bg-gray-800 p-6 rounded-lg">
+        <h3 class="text-xl font-semibold mb-4">Forex Journal</h3>
+
+        <div class="grid md:grid-cols-3 gap-3">
+          <input id="j_date" type="date" class="p-2 rounded bg-gray-700" />
+          <input id="j_pair" placeholder="Pair (e.g. EURUSD)" class="p-2 rounded bg-gray-700" />
+          <input id="j_lot" placeholder="Lot (e.g. 0.01)" type="number" step="0.01" class="p-2 rounded bg-gray-700" />
+          <input id="j_entry" placeholder="Entry Price" type="number" class="p-2 rounded bg-gray-700" />
+          <input id="j_exit" placeholder="Exit Price" type="number" class="p-2 rounded bg-gray-700" />
+          <input id="j_sl" placeholder="Stop-loss (pips)" type="number" class="p-2 rounded bg-gray-700" />
+        </div>
+
+        <textarea id="j_notes" placeholder="Notes" class="w-full mt-3 p-2 rounded bg-gray-700"></textarea>
+
+        <div class="mt-3 flex gap-3">
+          <button onclick="addJournalEntry()" class="bg-yellow-500 px-4 py-2 rounded font-semibold text-black">Save Entry</button>
+          <button onclick="clearJournalForm()" class="bg-gray-600 px-4 py-2 rounded">Clear</button>
+        </div>
+
+        <div class="mt-5 overflow-x-auto">
+          <table id="journal_table" class="min-w-full bg-gray-800 text-yellow-300 rounded-lg">
+            <thead>
+              <tr class="bg-gray-700">
+                <th class="px-3 py-2">Date</th>
+                <th class="px-3 py-2">Pair</th>
+                <th class="px-3 py-2">Entry</th>
+                <th class="px-3 py-2">Exit</th>
+                <th class="px-3 py-2">Lot</th>
+                <th class="px-3 py-2">Pips</th>
+                <th class="px-3 py-2">Profit ($)</th>
+                <th class="px-3 py-2">Notes</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="mt-2 text-sm text-gray-400">Journal is saved locally in your browser (localStorage). There is no delete button—entries persist until you clear browser storage.</div>
+      </div>
+    </section>
+
+    <!-- NEWS -->
+    <section id="news" class="hidden mt-6">
+      <div class="bg-gray-800 p-6 rounded-lg">
+        <h3 class="text-xl font-semibold mb-4">Live News</h3>
+        <div class="mb-3 flex gap-2">
+          <input id="news_q" placeholder="Search query (e.g. forex, gold)" class="p-2 rounded bg-gray-700 flex-1" />
+          <button onclick="loadNews()" class="bg-yellow-500 px-4 py-2 rounded font-semibold text-black">Load</button>
+        </div>
+        <div id="news_list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- LINKS -->
+    <section id="links" class="hidden mt-6">
+      <div class="bg-gray-800 p-6 rounded-lg">
+        <h3 class="text-xl font-semibold mb-4">Broker & Prop Links</h3>
+        <div class="grid md:grid-cols-2 gap-6">
+          <div>
+            <h4 class="font-semibold mb-2">Brokers</h4>
+            <ul class="list-disc ml-6 text-yellow-300">
+              <li><a href="https://www.icmarkets.com" target="_blank" class="hover:underline">IC Markets</a></li>
+              <li><a href="https://www.exness.com" target="_blank" class="hover:underline">Exness</a></li>
+              <li><a href="https://www.deriv.com" target="_blank" class="hover:underline">Deriv</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-semibold mb-2">Prop Firms</h4>
+            <ul class="list-disc ml-6 text-yellow-300">
+              <li><a href="https://www.ftmo.com" target="_blank" class="hover:underline">FTMO</a></li>
+              <li><a href="https://www.myforexfunds.com" target="_blank" class="hover:underline">My Forex Funds</a></li>
+              <li><a href="https://www.thefundedtraderprogram.com" target="_blank" class="hover:underline">The Funded Trader</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ---------- Navigation ---------- */
+function showSection(id) {
+  const sections = ['welcome','pip','risk','target','journal','news','links'];
+  sections.forEach(s => {
+    const el = document.getElementById(s);
+    if (el) el.classList.add('hidden');
+  });
+  const active = document.getElementById(id);
+  if (active) active.classList.remove('hidden');
+
+  // update header title
+  const titleMap = {
+    welcome: 'Welcome',
+    pip: 'Pips Calculator',
+    risk: 'Risk Manager',
+    target: 'Target Creator',
+    journal: 'Forex Journal',
+    news: 'Live News',
+    links: 'Broker & Prop Links'
+  };
+  document.getElementById('page-title').innerText = titleMap[id] || 'Forex_Tool Real';
+}
+// show welcome by default
+showSection('welcome');
+
+function logoutUser() {
+  alert('Logged out (demo).');
+}
+
+/* ---------- Utility: detect pip value per 1 lot ---------- */
+function detectPipValuePerLot(pair) {
+  if (!pair) return 10;
+  pair = pair.toUpperCase().trim();
+  if (pair === 'XAUUSD' || pair === 'GOLD') return 10; // $10 per pip per 1 lot (approx)
+  if (pair === 'US30' || pair.includes('US30') || pair.includes('DOW')) return 1; // index approximation
+  if (pair.endsWith('JPY')) {
+    // 1 pip = 0.01; 1 standard lot pip value ~ 1000 * 0.01 = 10 (approx), we'll return 10 for consistency
+    return 10;
+  }
+  // Standard forex: 1 lot = 100,000; pip = 0.0001 -> 100000*0.0001 = 10
+  return 10;
+}
+
+/* ---------- PIP Calculator ---------- */
+function doPipCalc() {
+  const pair = document.getElementById('pip_pair').value.trim().toUpperCase();
+  const lot = parseFloat(document.getElementById('pip_lot').value);
+  const moveInput = parseFloat(document.getElementById('pip_move').value);
+  const entry = parseFloat(document.getElementById('pip_entry').value);
+  const exit = parseFloat(document.getElementById('pip_exit').value);
+
+  if (!pair || isNaN(lot)) return alert('Please enter pair and lot size.');
+
+  let movement;
+  if (!isNaN(entry) && !isNaN(exit)) {
+    // compute pip movement based on pair
+    if (pair === 'XAUUSD') {
+      movement = Math.abs(exit - entry) / 0.01; // 1 pip = 0.01
+    } else if (pair.endsWith('JPY')) {
+      movement = Math.abs(exit - entry) / 0.01; // JPY pair pip = 0.01
+    } else {
+      movement = Math.abs(exit - entry) / 0.0001;
+    }
+  } else if (!isNaN(moveInput)) {
+    movement = moveInput;
+  } else {
+    return alert('Enter either entry & exit prices or a pip movement.');
+  }
+
+  const pipValuePerLot = detectPipValuePerLot(pair);
+  const valuePerPip = pipValuePerLot * lot;
+  const total = valuePerPip * movement;
+
+  document.getElementById('pip_output').innerText =
+    `Pair: ${pair}\nLot: ${lot}\nPip value ≈ $${valuePerPip.toFixed(4)} per pip\nMovement: ${movement.toFixed(2)} pips\nTotal ≈ $${total.toFixed(4)}`;
+}
+
+function clearPip() {
+  document.getElementById('pip_pair').value='';
+  document.getElementById('pip_lot').value='';
+  document.getElementById('pip_move').value='';
+  document.getElementById('pip_entry').value='';
+  document.getElementById('pip_exit').value='';
+  document.getElementById('pip_output').innerText='';
+}
+
+/* ---------- RISK MANAGER ---------- */
+function doRiskCalc() {
+  const balance = parseFloat(document.getElementById('rm_balance').value);
+  const riskPct = parseFloat(document.getElementById('rm_riskpct').value);
+  const stop = parseFloat(document.getElementById('rm_stop').value);
+  const pair = document.getElementById('rm_pair').value.trim().toUpperCase();
+  const tp = parseFloat(document.getElementById('rm_tp').value);
+
+  if (isNaN(balance) || isNaN(riskPct) || isNaN(stop) || !pair) return alert('Please fill balance, risk %, stop-loss (pips), and pair.');
+
+  const maxLoss = balance * (riskPct/100);
+  const pipValuePerLot = detectPipValuePerLot(pair);
+  const recommendedLot = maxLoss / (stop * pipValuePerLot);
+
+  let potentialProfitText = '';
+  if (!isNaN(tp)) {
+    const profitPerLot = pipValuePerLot * tp;
+    const estProfit = profitPerLot * recommendedLot;
+    potentialProfitText = `\nEstimated profit at TP (${tp} pips): $${estProfit.toFixed(2)}`;
+  }
+
+  document.getElementById('rm_output').innerText =
+    `Pair: ${pair}\nMax loss allowed: $${maxLoss.toFixed(2)}\nPip value per 1 lot (approx): $${pipValuePerLot.toFixed(2)}\nRecommended lot ≈ ${recommendedLot.toFixed(4)} lots${potentialProfitText}`;
+}
+
+function clearRisk() {
+  document.getElementById('rm_balance').value='';
+  document.getElementById('rm_riskpct').value='';
+  document.getElementById('rm_stop').value='';
+  document.getElementById('rm_pair').value='';
+  document.getElementById('rm_tp').value='';
+  document.getElementById('rm_output').innerText='';
+}
+
+/* ---------- TARGET CREATOR (30 days default) ---------- */
+function generateTargetTable(days = 30) {
+  const start = parseFloat(document.getElementById('t_start').value);
+  const profitPct = parseFloat(document.getElementById('t_profitpct').value);
+  const maxLossPct = parseFloat(document.getElementById('t_maxlosspct').value);
+  if (isNaN(start) || isNaN(profitPct) || isNaN(maxLossPct)) return alert('Please enter starting balance, profit % and max loss %.');
+
+  const tbody = document.querySelector('#t_table tbody');
+  tbody.innerHTML = '';
+
+  const rows = [];
+  let balance = start;
+
+  for (let d=1; d<=days; d++) {
+    const profitTarget = balance * (profitPct/100);
+    const dailyMax = balance * (maxLossPct/100);
+    const expectedGrowth = balance * (1 + profitPct/100);
+
+    const row = {
+      day: d,
+      balance: balance,
+      profitPct: profitPct,
+      dailyMax: dailyMax,
+      expectedGrowth: expectedGrowth,
+      tp: false,
+      sl: false
+    };
+    rows.push(row);
+
+    const tr = document.createElement('tr');
+    tr.classList.add('border-b','border-gray-700');
+    tr.innerHTML = `
+      <td class="px-4 py-2">${d}</td>
+      <td class="px-4 py-2">${balance.toFixed(2)}</td>
+      <td class="px-4 py-2">${profitPct}%</td>
+      <td class="px-4 py-2">${dailyMax.toFixed(2)}</td>
+      <td class="px-4 py-2">${expectedGrowth.toFixed(2)}</td>
+      <td class="px-4 py-2"><input class="checkbox" type="checkbox" data-day="${d}" onchange="toggleTarget(${d}, 'tp')"></td>
+      <td class="px-4 py-2"><input class="checkbox" type="checkbox" data-day="${d}" onchange="toggleTarget(${d}, 'sl')"></td>
+    `;
+    tbody.appendChild(tr);
+
+    balance = expectedGrowth; // compound for projection
+  }
+
+  // save projection & settings
+  const payload = { start, profitPct, maxLossPct, rows };
+  localStorage.setItem('ft_target', JSON.stringify(payload));
+}
+
+/* Toggle target TP/SL and save */
+function toggleTarget(day, type) {
+  const data = JSON.parse(localStorage.getItem('ft_target') || 'null');
+  if (!data) return;
+  const idx = data.rows.findIndex(r => r.day === day);
+  if (idx === -1) return;
+  if (type === 'tp') data.rows[idx].tp = !data.rows[idx].tp;
+  if (type === 'sl') data.rows[idx].sl = !data.rows[idx].sl;
+  localStorage.setItem('ft_target', JSON.stringify(data));
+  // keep the projection same; we only store flags
+}
+
+/* Load saved target table */
+function loadTargetFromStorage() {
+  const data = JSON.parse(localStorage.getItem('ft_target') || 'null');
+  if (!data) return;
+  document.getElementById('t_start').value = data.start;
+  document.getElementById('t_profitpct').value = data.profitPct;
+  document.getElementById('t_maxlosspct').value = data.maxLossPct;
+  const tbody = document.querySelector('#t_table tbody');
+  tbody.innerHTML = '';
+  data.rows.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.classList.add('border-b','border-gray-700');
+    tr.innerHTML = `
+      <td class="px-4 py-2">${r.day}</td>
+      <td class="px-4 py-2">${r.balance.toFixed(2)}</td>
+      <td class="px-4 py-2">${r.profitPct}%</td>
+      <td class="px-4 py-2">${r.dailyMax.toFixed(2)}</td>
+      <td class="px-4 py-2">${r.expectedGrowth.toFixed(2)}</td>
+      <td class="px-4 py-2"><input class="checkbox" type="checkbox" ${r.tp ? 'checked' : ''} onchange="toggleTarget(${r.day}, 'tp')"></td>
+      <td class="px-4 py-2"><input class="checkbox" type="checkbox" ${r.sl ? 'checked' : ''} onchange="toggleTarget(${r.day}, 'sl')"></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function clearTarget(){
+  localStorage.removeItem('ft_target');
+  document.querySelector('#t_table tbody').innerHTML = '';
+  document.getElementById('t_start').value=''; document.getElementById('t_profitpct').value=''; document.getElementById('t_maxlosspct').value='';
+}
+
+/* ---------- FOREX JOURNAL (persistent) ---------- */
+function addJournalEntry() {
+  const date = document.getElementById('j_date').value;
+  const pair = document.getElementById('j_pair').value.trim().toUpperCase();
+  const lot = parseFloat(document.getElementById('j_lot').value);
+  const entry = parseFloat(document.getElementById('j_entry').value);
+  const exit = parseFloat(document.getElementById('j_exit').value);
+  const sl = parseFloat(document.getElementById('j_sl').value || 0);
+  const notes = document.getElementById('j_notes').value || '';
+
+  if (!date || !pair || isNaN(lot) || isNaN(entry) || isNaN(exit)) return alert('Please fill the required fields.');
+
+  let pips;
+  if (pair === 'XAUUSD') pips = ((exit - entry)/0.01).toFixed(2); // 1 pip = 0.01
+  else if (pair.endsWith('JPY')) pips = ((exit - entry)/0.01).toFixed(2);
+  else pips = ((exit - entry)/0.0001).toFixed(2);
+
+  const pipValue = detectPipValuePerLot(pair) * lot;
+  const profit = (parseFloat(pips) * pipValue).toFixed(2);
+
+  const entries = JSON.parse(localStorage.getItem('ft_journal') || '[]');
+  entries.push({ date, pair, lot, entry, exit, sl, notes, pips, profit });
+  localStorage.setItem('ft_journal', JSON.stringify(entries));
+
+  renderJournalTable();
+  clearJournalForm();
+  // small feedback
+  const saved = document.createElement('div');
+  saved.className = 'text-green-400 mt-2';
+  saved.innerText = 'Entry saved.';
+  document.querySelector('#journal .bg-gray-800').appendChild(saved);
+  setTimeout(()=> saved.remove(), 1400);
+}
+
+function renderJournalTable() {
+  const rows = JSON.parse(localStorage.getItem('ft_journal') || '[]');
+  const tbody = document.querySelector('#journal_table tbody');
+  tbody.innerHTML = '';
+  // reverse to show latest first
+  rows.slice().reverse().forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.classList.add('border-b','border-gray-700');
+    tr.innerHTML = `
+      <td class="px-3 py-2">${r.date}</td>
+      <td class="px-3 py-2">${r.pair}</td>
+      <td class="px-3 py-2">${r.entry}</td>
+      <td class="px-3 py-2">${r.exit}</td>
+      <td class="px-3 py-2">${r.lot}</td>
+      <td class="px-3 py-2">${r.pips}</td>
+      <td class="px-3 py-2">${r.profit}</td>
+      <td class="px-3 py-2">${r.notes}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function clearJournalForm(){
+  document.getElementById('j_date').value='';
+  document.getElementById('j_pair').value='';
+  document.getElementById('j_lot').value='';
+  document.getElementById('j_entry').value='';
+  document.getElementById('j_exit').value='';
+  document.getElementById('j_sl').value='';
+  document.getElementById('j_notes').value='';
+}
+
+/* ---------- NEWS: fetch from Node proxy at http://localhost:3000/news ---------- */
+async function loadNews() {
+  const q = document.getElementById('news_q').value.trim() || 'forex';
+  const list = document.getElementById('news_list');
+  list.innerHTML = 'Loading...';
+  try {
+    const resp = await fetch(`http://localhost:3000/news?q=${encodeURIComponent(q)}&pageSize=12`);
+    if (!resp.ok) throw new Error('Network error');
+    const data = await resp.json();
+    const articles = data.articles || [];
+    if (!articles.length) {
+      list.innerHTML = '<div class="text-gray-400">No articles found.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    articles.forEach(a=>{
+      const card = document.createElement('div');
+      card.className = 'p-3 bg-gray-700 rounded';
+      card.innerHTML = `
+        <div class="flex gap-3">
+          ${a.urlToImage ? `<img src="${a.urlToImage}" class="w-24 h-16 object-cover rounded" alt="">` : ''}
+          <div class="flex-1">
+            <a href="${a.url}" target="_blank" class="text-yellow-300 font-semibold hover:underline">${escapeHtml(a.title || 'No title')}</a>
+            <div class="text-sm text-gray-400">${escapeHtml(a.source?.name || '')} • ${new Date(a.publishedAt || '').toLocaleString()}</div>
+            <p class="text-sm text-gray-300 mt-1">${escapeHtml(a.description || '')}</p>
+          </div>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  } catch (err) {
+    console.error(err);
+    list.innerHTML = '<div class="text-red-400">Could not load news. Ensure the Node proxy is running at http://localhost:3000/news</div>';
+  }
+}
+
+/* Escape helper to avoid accidental HTML injection when displaying external content */
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"'`=\/]/g, s => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#x60;','=':'&#x3D;','/':'&#x2F;'
+  })[s]);
+}
+
+/* ---------- Init: load saved journal and target ---------- */
+renderJournalTable();
+loadTargetFromStorage();
+
+// expose functions for debugging if you want
+window._ft = { doPipCalc, doRiskCalc, generateTargetTable, addJournalEntry, renderJournalTable, loadNews };
+</script>
+</body>
+</html>
